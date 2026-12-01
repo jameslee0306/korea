@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>자모 하늘</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500&display=swap">
+<style>
+/* Layout: a 16:9 stage (canvas sky) centered on a quiet surround, one control bar beneath it. */
+:root {
+  --outer: #dfe4ec;
+  --stage-w: min(100%, calc((100vh - 120px) * 16 / 9));
+  --bg: #eef2f7;
+  --bg2: #f8f4ee;
+  --fg: #1f2a3a;
+  --muted: #6a7587;
+  --ink1: #2f4a7a;   /* 쪽빛 */
+  --ink2: #b4473c;   /* 단청 붉은색 */
+  --ink3: #3d7a5e;   /* 청록 */
+  --ink4: #c08a2b;   /* 황토 */
+  --card: rgba(255,255,255,.78);
+  --field: rgba(255,255,255,.9);
+  --line: rgba(31,42,58,.14);
+  --display: "Gowun Batang", "Nanum Myeongjo", serif;
+  --body: "Noto Sans KR", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1522; --bg2: #171a28; --fg: #e8ecf3; --muted: #93a0b5; --outer: #080b12;
+    --ink1: #8fb0ea; --ink2: #ec8a7e; --ink3: #84cfa9; --ink4: #e8c06e;
+    --card: rgba(20,26,40,.74); --field: rgba(10,14,24,.7); --line: rgba(232,236,243,.16);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1522; --bg2: #171a28; --fg: #e8ecf3; --muted: #93a0b5; --outer: #080b12;
+  --ink1: #8fb0ea; --ink2: #ec8a7e; --ink3: #84cfa9; --ink4: #e8c06e;
+  --card: rgba(20,26,40,.74); --field: rgba(10,14,24,.7); --line: rgba(232,236,243,.16);
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  margin: 0; overflow: hidden; box-sizing: border-box;
+  background: var(--outer);
+  color: var(--fg); font-family: var(--body);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px;
+}
+.screen { width: var(--stage-w); max-width: 100%; }
+.stage {
+  position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%;
+  background: linear-gradient(170deg, var(--bg), var(--bg2));
+  border-radius: 10px; overflow: hidden;
+  box-shadow: 0 12px 40px rgba(0,0,0,.18);
+}
+.screen:fullscreen { width: 100vw; max-width: none; display: flex; align-items: center; justify-content: center; background: #000; }
+.screen:fullscreen .stage { width: min(100vw, calc(100vh * 16 / 9)); border-radius: 0; box-shadow: none; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+.bar {
+  width: var(--stage-w); max-width: 100%;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.bar h1 { margin: 0 6px 0 0; font-family: var(--display); font-weight: 700; font-size: 1.1rem; letter-spacing: .02em; white-space: nowrap; }
+form { display: flex; gap: 6px; flex: 1 1 260px; min-width: 0; }
+label.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+input {
+  flex: 1; min-width: 0; font: inherit; font-size: 1rem; color: var(--fg);
+  background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
+}
+input:focus-visible { outline: 2px solid var(--ink1); outline-offset: 1px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+button {
+  font: inherit; font-size: .85rem; color: var(--fg);
+  background: transparent; border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap;
+}
+button.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+button:hover { border-color: var(--muted); }
+button:focus-visible { outline: 2px solid var(--ink1); outline-offset: 2px; }
+</style>
+
+<div class="screen" id="screen">
+  <div class="stage">
+    <canvas id="sky" aria-label="한글 자음과 모음이 떠다니다가 입력한 글자로 모이는 16:9 화면"></canvas>
+  </div>
+</div>
+
+<div class="bar">
+  <h1>자모 하늘</h1>
+  <form id="f">
+    <label class="sr" for="msg">만들 글</label>
+    <input id="msg" type="text" maxlength="40" value="벧엘 금요 기도회" autocomplete="off">
+    <button class="primary" type="submit">만들기</button>
+  </form>
+  <div class="row">
+    <button id="again" type="button">다시 모으기</button>
+    <button id="full" type="button">전체 화면</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const FONT = '"Noto Sans KR", system-ui, sans-serif';
+  const CONS = "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ".split("");
+  const VOWS = "ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ".split("");
+  const EXTRA = "ㄲㄸㅃㅆㅉㅐㅔㅒㅖ".split("");
+  // 초성·중성·종성 표
+  const L = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ".split("");
+  const V = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ".split("");
+  const T = ["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+  const COMP = { "ㅘ":"ㅗㅏ","ㅙ":"ㅗㅐ","ㅚ":"ㅗㅣ","ㅝ":"ㅜㅓ","ㅞ":"ㅜㅔ","ㅟ":"ㅜㅣ","ㅢ":"ㅡㅣ" };
+  const HORIZ = "ㅗㅛㅜㅠㅡ";
+  const TSPLIT = { "ㄳ":"ㄱㅅ","ㄵ":"ㄴㅈ","ㄶ":"ㄴㅎ","ㄺ":"ㄹㄱ","ㄻ":"ㄹㅁ","ㄼ":"ㄹㅂ","ㄽ":"ㄹㅅ","ㄾ":"ㄹㅌ","ㄿ":"ㄹㅍ","ㅀ":"ㄹㅎ","ㅄ":"ㅂㅅ" };
+
+  const cv = document.getElementById("sky");
+  const ctx = cv.getContext("2d");
+  const input = document.getElementById("msg");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let W = 0, H = 0, dpr = 1, colors = [];
+  let parts = [], cur = null, old = null;
+  let textA = 0, oldA = 0, settledAt = 0, last = performance.now();
+  const pointer = { x: -9999, y: -9999 };
+
+  const pick = a => a[(Math.random() * a.length) | 0];
+  const ease = u => u < .5 ? 4*u*u*u : 1 - Math.pow(-2*u + 2, 3) / 2;
+  const wrapAng = r => Math.atan2(Math.sin(r), Math.cos(r));
+
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    colors = ["--ink1","--ink2","--ink3","--ink4","--fg"].map(v => cs.getPropertyValue(v).trim());
+  }
+
+  // 글리프 잉크 크기 (100px 기준)
+  let inkCache = {};
+  function ink(c) {
+    if (inkCache[c]) return inkCache[c];
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+    ctx.font = `500 100px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    const m = ctx.measureText(c); ctx.restore();
+    const l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight, a = m.actualBoundingBoxAscent, d = m.actualBoundingBoxDescent;
+    let res;
+    if (isFinite(l) && isFinite(r) && r + l > 1 && a + d > 1) res = { w: r + l, h: a + d, ox: (r - l) / 2, oy: (d - a) / 2 };
+    else res = { w: m.width || 70, h: 70, ox: (m.width || 70) / 2, oy: -35 };
+    return inkCache[c] = res;
+  }
+
+  // 한 음절을 자모 조각과 자리(상자 안 비율)로 나누기
+  function pieces(ch) {
+    const code = ch.charCodeAt(0) - 0xAC00;
+    if (ch.length !== 1 || code < 0 || code > 11171) return [{ c: ch, r: [.1,.1,.8,.8] }];
+    const l = L[(code / 588) | 0], v = V[((code % 588) / 28) | 0], t = T[code % 28];
+    const fin = !!t, out = [];
+    if (COMP[v]) {
+      const [h, vv] = COMP[v];
+      if (!fin) out.push({c:l,r:[.08,.06,.5,.42]},{c:h,r:[.04,.54,.62,.36]},{c:vv,r:[.70,.04,.26,.92]});
+      else out.push({c:l,r:[.1,.04,.45,.28]},{c:h,r:[.04,.36,.62,.22]},{c:vv,r:[.70,.02,.26,.62]});
+    } else if (HORIZ.includes(v)) {
+      if (!fin) out.push({c:l,r:[.2,.04,.6,.46]},{c:v,r:[.04,.56,.92,.38]});
+      else out.push({c:l,r:[.25,.02,.5,.3]},{c:v,r:[.04,.36,.92,.24]});
+    } else {
+      if (!fin) out.push({c:l,r:[.04,.12,.54,.76]},{c:v,r:[.62,.02,.32,.96]});
+      else out.push({c:l,r:[.06,.04,.5,.5]},{c:v,r:[.62,.02,.3,.62]});
+    }
+    if (fin) {
+      const s = TSPLIT[t];
+      if (s) out.push({c:s[0],r:[.1,.68,.38,.3]},{c:s[1],r:[.52,.68,.38,.3]});
+      else out.push({c:t,r:[.18,.68,.64,.3]});
+    }
+    return out;
+  }
+
+  // 글 배치: 화면에 맞는 가장 큰 글자 크기 찾기
+  function layout(text) {
+    const words = text.split(/\s+/).filter(Boolean).map(w => [...w]);
+    const top = H * 0.08, bottom = H * 0.92;
+    const availW = W * 0.88, availH = (bottom - top) * 0.95;
+    let best = null;
+    for (let s = Math.floor(Math.min(H * 0.34, availW)); s >= 8; s -= 2) {
+      const maxC = Math.max(1, Math.floor(availW / s)), gap = s * 0.35;
+      const chunks = [];
+      for (const w of words) for (let i = 0; i < w.length; i += maxC) chunks.push(w.slice(i, i + maxC));
+      const lines = []; let line = [], lw = 0;
+      for (const c of chunks) {
+        const cw = c.length * s;
+        if (line.length && lw + gap + cw > availW) { lines.push(line); line = []; lw = 0; }
+        lw += (line.length ? gap : 0) + cw; line.push(c);
+      }
+      if (line.length) lines.push(line);
+      best = { s, lines, gap };
+      if (lines.length * s * 1.2 <= availH) break;
+    }
+    const { s, lines, gap } = best;
+    const lh = s * 1.2, totalH = lines.length * lh - s * 0.2;
+    let y = top + ((bottom - top) - totalH) / 2 + s / 2;
+    const sylls = [];
+    for (const line of lines) {
+      const lw = line.reduce((a, c) => a + c.length * s, 0) + gap * (line.length - 1);
+      let x = (W - lw) / 2 + s / 2;
+      line.forEach((chunk, i) => {
+        if (i) x += gap;
+        for (const ch of chunk) { sylls.push({ ch, x, y, s }); x += s; }
+      });
+      y += lh;
+    }
+    return sylls;
+  }
+
+  function placeTargets(c) {
+    const sylls = layout(c.text), prev = c.sylls || [];
+    sylls.forEach((s, i) => { s.a = prev[i] ? prev[i].a : 0; s.at = prev[i] ? prev[i].at : 0; });
+    c.sylls = sylls;
+    for (const tg of c.targets) {
+      const sy = sylls[tg.si], inner = sy.s * 0.92, r = tg.r, g = ink(tg.c);
+      const bx = sy.x - inner / 2, by = sy.y - inner / 2;
+      tg.x = bx + (r[0] + r[2] / 2) * inner;
+      tg.y = by + (r[1] + r[3] / 2) * inner;
+      tg.k = Math.min(r[2] * inner / g.w, r[3] * inner / g.h, inner / 100);
+    }
+  }
+
+  function makeFree(x, y, c) {
+    const depth = Math.random(), size = 10 + depth * 14, ang = Math.random() * 6.283, sp = 0.15 + depth * 0.35;
+    return {
+      c: c || (Math.random() < .12 ? pick(EXTRA) : pick(Math.random() < .58 ? CONS : VOWS)),
+      x, y, depth, baseK: size / 100, k: size / 100, baseA: 0.35 + depth * 0.55, a: 0,
+      vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+      rot: (Math.random() - .5) * .6, vr: (Math.random() - .5) * .01,
+      phase: Math.random() * 6.28, color: (Math.random() * 4) | 0, state: "free"
+    };
+  }
+  function edgePoint() {
+    const side = (Math.random() * 4) | 0, m = 24;
+    if (side === 0) return [Math.random() * W, -m];
+    if (side === 1) return [W + m, Math.random() * H];
+    if (side === 2) return [Math.random() * W, H + m];
+    return [-m, Math.random() * H];
+  }
+  const freeTarget = () => Math.round(Math.min(150, Math.max(40, W * H / 7000)));
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    let free = parts.filter(p => p.state === "free").length;
+    while (free++ < freeTarget()) { const p = makeFree(Math.random() * W, Math.random() * H); p.a = p.baseA; parts.push(p); }
+    if (cur) placeTargets(cur);
+    if (old) old.sylls = layout(old.text);
+  }
+
+  function release(p, power) {
+    if (!p || p.state === "burst") return;
+    p.state = "free"; p.tg = null; p.from = null;
+    p.vx = (Math.random() - .5) * power; p.vy = (Math.random() - .5) * power;
+    p.a = Math.max(p.a, .9);
+  }
+
+  function setText(text) {
+    text = text.trim().slice(0, 40);
+    if (!text) return;
+    if (cur) {
+      old = { text: cur.text, sylls: cur.sylls }; oldA = 1;
+      for (const tg of cur.targets) release(tg.p, 1.6);
+    }
+    textA = 0; settledAt = 0;
+    const c = { text, targets: [] };
+    layout(text).forEach((sy, si) => { for (const pc of pieces(sy.ch)) c.targets.push({ c: pc.c, r: pc.r, si }); });
+    placeTargets(c);
+    const now = performance.now();
+    for (const tg of c.targets) {
+      const cands = parts.filter(p => p.state === "free" && p.c === tg.c);
+      let p;
+      if (cands.length) p = pick(cands);
+      else { const [x, y] = edgePoint(); p = makeFree(x, y, tg.c); parts.push(p); }
+      p.state = "fly"; p.tg = tg; p.from = null;
+      // 첫 글자부터 0.5초 간격으로 차례대로
+      p.t0 = now + (reduce ? 0 : tg.si * 500 + Math.random() * 60);
+      p.dur = reduce ? 1 : 900 + Math.random() * 150;
+      tg.p = p;
+    }
+    cur = c;
+  }
+
+  function scatterAndRegather() {
+    if (!cur) return;
+    const text = cur.text;
+    old = { text, sylls: cur.sylls }; oldA = 1;
+    for (const tg of cur.targets) release(tg.p, 3.5);
+    cur = null; textA = 0;
+    setTimeout(() => setText(text), reduce ? 0 : 1400);
+  }
+
+  function drawWords(sylls, alpha) {
+    if (!sylls || alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = alpha; ctx.fillStyle = colors[4];
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (const s of sylls) {
+      const a = alpha * (s.a ?? 1);
+      if (a <= 0.01) continue;
+      ctx.globalAlpha = a;
+      ctx.font = `500 ${s.s * 0.92}px ${FONT}`; ctx.fillText(s.ch, s.x, s.y + s.s * 0.04);
+    }
+    ctx.restore();
+  }
+
+  function frame(now) {
+    const dt = Math.min(50, now - last); last = now;
+    const mv = reduce ? 0 : 1, tt = now * 0.06;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    let free = 0;
+    for (const p of parts) if (p.state === "free") free++;
+    if (free < freeTarget()) { const [x, y] = edgePoint(); parts.push(makeFree(x, y)); }
+
+    parts.sort((a, b) => ((a.state === "fly" || a.state === "set") ? 2 : a.depth) - ((b.state === "fly" || b.state === "set") ? 2 : b.depth));
+    ctx.font = `500 100px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      const drifting = p.state === "free" || p.state === "burst" || (p.state === "fly" && now < p.t0);
+      if (drifting) {
+        p.vx += Math.sin(tt * 0.004 * 16 + p.phase) * 0.004 + 0.0015 * p.depth;
+        p.vy += Math.cos(tt * 0.005 * 16 + p.phase * 1.3) * 0.004 - 0.001;
+        if (p.state === "free") {
+          const dx = p.x - pointer.x, dy = p.y - pointer.y, d2 = dx * dx + dy * dy;
+          if (d2 < 9000 && d2 > 1) { const f = (9000 - d2) / 9000 * 0.25, d = Math.sqrt(d2); p.vx += dx / d * f; p.vy += dy / d * f; }
+        }
+        const lim = 0.2 + p.depth * 0.45;
+        if (Math.hypot(p.vx, p.vy) > lim) { p.vx *= 0.97; p.vy *= 0.97; }
+        p.x += p.vx * mv; p.y += p.vy * mv; p.rot += (p.vr + p.vx * 0.002) * mv;
+        if (p.state === "burst") {
+          p.life -= 0.006; p.a = p.baseA * Math.max(0, p.life);
+          if (p.life <= 0) { parts.splice(i, 1); continue; }
+        } else {
+          const m = 30;
+          if (p.x < -m) p.x = W + m; else if (p.x > W + m) p.x = -m;
+          if (p.y < -m) p.y = H + m; else if (p.y > H + m) p.y = -m;
+          if (p.state === "free") { p.k += (p.baseK - p.k) * 0.04; p.a += (p.baseA - p.a) * 0.04; }
+          else p.a += (p.baseA - p.a) * 0.04;
+        }
+      } else if (p.state === "fly") {
+        const tg = p.tg;
+        if (!p.from) {
+          const dx = tg.x - p.x, dy = tg.y - p.y, dist = Math.hypot(dx, dy) || 1, bend = (Math.random() - .5) * 0.7 * dist;
+          p.from = { x: p.x, y: p.y, k: p.k, a: p.a, rot: wrapAng(p.rot), cx: (p.x + tg.x) / 2 - dy / dist * bend, cy: (p.y + tg.y) / 2 + dx / dist * bend };
+        }
+        const f = p.from, u = Math.min(1, (now - p.t0) / p.dur), e = ease(u), q = 1 - e;
+        p.x = q * q * f.x + 2 * q * e * f.cx + e * e * tg.x;
+        p.y = q * q * f.y + 2 * q * e * f.cy + e * e * tg.y;
+        p.k = f.k + (tg.k - f.k) * e;
+        p.rot = f.rot * q;
+        p.a = f.a + (0.95 - f.a) * e;
+        if (u >= 1) p.state = "set";
+      } else if (p.state === "set") {
+        p.x = p.tg.x; p.y = p.tg.y; p.k = p.tg.k; p.rot = 0;
+        const sy = cur && cur.sylls[p.tg.si];
+        p.a = 0.95 * (1 - (sy ? sy.a : 0));
+      }
+
+      if (p.a <= 0.01) continue;
+      const g = ink(p.c);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(p.k, p.k);
+      ctx.globalAlpha = Math.min(1, p.a);
+      ctx.fillStyle = colors[p.color];
+      ctx.fillText(p.c, -g.ox, -g.oy);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+
+    // 모두 제자리에 오면 또렷한 글씨로 바꾸기
+    // 글자마다 조각이 다 모이면 그 글자부터 또렷하게
+    if (cur) {
+      const done = cur.sylls.map(() => true);
+      for (const tg of cur.targets) if (tg.p.state !== "set") done[tg.si] = false;
+      cur.sylls.forEach((sy, i) => {
+        if (!done[i]) return;
+        if (!sy.at) sy.at = now;
+        if (now - sy.at > 150) sy.a = reduce ? 1 : Math.min(1, sy.a + dt / 500);
+      });
+      textA = cur.sylls.reduce((m, s) => Math.min(m, s.a), 1);
+    }
+    oldA = reduce ? 0 : Math.max(0, oldA - dt / 450);
+    if (old) drawWords(old.sylls, oldA);
+    if (cur) drawWords(cur.sylls, 1);
+
+    requestAnimationFrame(frame);
+  }
+
+  cv.addEventListener("pointermove", e => { pointer.x = e.offsetX; pointer.y = e.offsetY; });
+  cv.addEventListener("pointerleave", () => { pointer.x = pointer.y = -9999; });
+  cv.addEventListener("pointerdown", e => {
+    for (let i = 0; i < 14; i++) {
+      const p = makeFree(e.offsetX, e.offsetY), ang = Math.random() * 6.283, sp = 1.5 + Math.random() * 2.5;
+      p.vx = Math.cos(ang) * sp; p.vy = Math.sin(ang) * sp; p.state = "burst"; p.life = 1; p.a = p.baseA;
+      parts.push(p);
+    }
+  });
+
+  function loadFor(text) {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    const all = text + CONS.join("") + VOWS.join("") + EXTRA.join("");
+    return Promise.race([
+      Promise.all([document.fonts.load(`500 100px "Noto Sans KR"`, all), document.fonts.load(`400 20px "Gowun Batang"`, "자모 하늘")]),
+      new Promise(r => setTimeout(r, 2500))
+    ]).catch(() => {}).then(() => { inkCache = {}; });
+  }
+
+  document.getElementById("f").addEventListener("submit", e => {
+    e.preventDefault();
+    const text = input.value;
+    loadFor(text).then(() => { if (cur) placeTargets(cur); setText(text); });
+  });
+  document.getElementById("again").addEventListener("click", scatterAndRegather);
+  const fullBtn = document.getElementById("full"), screenEl = document.getElementById("screen");
+  fullBtn.addEventListener("click", () => {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (screenEl.requestFullscreen) screenEl.requestFullscreen().catch(() => { fullBtn.textContent = "전체 화면 안 됨"; });
+      else fullBtn.textContent = "전체 화면 안 됨";
+    } catch (e) { fullBtn.textContent = "전체 화면 안 됨"; }
+  });
+  document.addEventListener("fullscreenchange", () => { fullBtn.textContent = document.fullscreenElement ? "전체 화면 끝내기" : "전체 화면"; });
+  if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(cv);
+
+  readColors();
+  addEventListener("resize", resize);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
+  new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  loadFor(input.value).then(() => {
+    resize();
+    requestAnimationFrame(t => { last = t; frame(t); });
+    setTimeout(() => setText(input.value), reduce ? 0 : 900);
+  });
+})();
+</script>
+
+</html>
