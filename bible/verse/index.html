@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="장·절을 입력하면 성경책이 열리고, 다른 말씀을 입력하면 페이지가 넘어갑니다.">
+<style>*,*::before,*::after{box-sizing:border-box}html{color-scheme:light}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>말씀 펼치기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Song+Myung&family=Noto+Sans+KR:wght@400;600;700&display=swap">
+<style>
+/* Layout: a reading desk — search bar on top, the bible lies in the middle, verse navigation under it */
+:root{
+  --bg:#e4e7ea; --fg:#22262b; --muted:#5f6871; --line:#c9cfd5; --field:#ffffff;
+  --accent:#7a1d24; --accent-ink:#ffffff;
+  --leather:#5a1a20; --leather-dk:#3a0f13; --gold:#cfa94e; --gold-dk:#9c7a2c;
+  --paper:#fbf6ea; --paper-shade:#e9dfc8; --ink:#2b2420; --rubric:#a3271e; --ink-soft:#7a6c60;
+  --display:"Song Myung","Gowun Batang",serif;
+  --scripture:"Gowun Batang","Nanum Myeongjo","AppleMyungjo",serif;
+  --ui:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#16181b; --fg:#e8eaec; --muted:#9aa3ab; --line:#30353b; --field:#1f2327;
+  --accent:#e0848a; --accent-ink:#1b0a0c;
+  --paper:#efe6d2; --paper-shade:#d8ccb1; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#16181b; --fg:#e8eaec; --muted:#9aa3ab; --line:#30353b; --field:#1f2327;
+  --accent:#e0848a; --accent-ink:#1b0a0c;
+  --paper:#efe6d2; --paper-shade:#d8ccb1; color-scheme:dark}
+
+body{background:var(--bg);color:var(--fg);font-family:var(--ui);font-size:16px;line-height:1.5;overflow-x:hidden}
+.wrap{max-width:960px;margin:0 auto;padding-block:20px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:18px}
+header h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,5vw,38px);margin:0;text-wrap:balance}
+header p{margin:2px 0 0;color:var(--muted)}
+
+form.search{display:flex;gap:8px}
+form.search input{flex:1;min-width:0;font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;
+  border:1.5px solid var(--line);background:var(--field);color:var(--fg)}
+form.search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+button{font:inherit;cursor:pointer}
+.go{border:0;border-radius:12px;padding:0 20px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:17px;white-space:nowrap}
+.go:focus-visible,.chip:focus-visible,.nav button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips span{color:var(--muted);font-size:14px;margin-right:2px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:999px;padding:4px 12px;font-size:14px}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.status{min-height:1.5em;font-size:15px;color:var(--muted);margin:-6px 0 0}
+.status.err{color:var(--accent);font-weight:600}
+
+/* ---------- the book ---------- */
+.stage{perspective:2200px;display:flex;justify-content:center;padding-block:8px 34px;overflow:hidden;margin-inline:-16px}
+.book{position:relative;width:min(880px,calc(100vw - 40px));height:540px;transition:transform .9s cubic-bezier(.4,.1,.2,1);transform-style:preserve-3d}
+.book[data-state="closed"]{transform:translateX(-25%)}
+.board{position:absolute;top:0;bottom:0;left:50%;right:0;border-radius:4px 10px 10px 4px;
+  background:radial-gradient(120% 90% at 30% 20%,var(--leather),var(--leather-dk));box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.page{position:absolute;top:12px;bottom:12px;background:var(--paper);color:var(--ink);overflow:hidden;display:flex;flex-direction:column}
+.page.right{left:50%;right:14px;border-radius:0 4px 4px 0;
+  background:linear-gradient(90deg,var(--paper-shade) 0,var(--paper) 9%,var(--paper) 100%);
+  box-shadow:3px 0 0 -1px var(--paper-shade),6px 0 0 -2px var(--paper-shade),inset -2px 0 0 var(--gold-dk)}
+.page.left{left:14px;right:50%;border-radius:4px 0 0 4px;
+  background:linear-gradient(270deg,var(--paper-shade) 0,var(--paper) 9%,var(--paper) 100%);
+  box-shadow:-3px 0 0 -1px var(--paper-shade),-6px 0 0 -2px var(--paper-shade),inset 2px 0 0 var(--gold-dk);
+  opacity:0;transition:opacity .3s .75s;z-index:2}
+.book[data-state="open"] .page.left{opacity:1}
+
+.leaf{position:absolute;transform-origin:left center;transform-style:preserve-3d;z-index:5;
+  transition:transform .9s cubic-bezier(.45,.05,.25,1)}
+.leaf .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.leaf .back{transform:rotateY(180deg)}
+.leaf.cover{top:0;bottom:0;left:50%;right:0;z-index:6}
+.leaf.cover .front{border-radius:4px 10px 10px 4px;background:radial-gradient(120% 90% at 30% 20%,var(--leather),var(--leather-dk));
+  box-shadow:inset 6px 0 10px rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+.leaf.cover .back{border-radius:10px 4px 4px 10px;background:radial-gradient(120% 90% at 70% 20%,var(--leather),var(--leather-dk));box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.book[data-state="open"] .leaf.cover{transform:rotateY(-180deg);z-index:1}
+.frame{position:absolute;inset:22px;border:2px solid var(--gold);border-radius:6px;box-shadow:inset 0 0 0 5px transparent,inset 0 0 0 6px var(--gold-dk)}
+.cover-art{position:relative;text-align:center;color:var(--gold);display:flex;flex-direction:column;align-items:center;gap:14px;
+  text-shadow:0 1px 0 rgba(0,0,0,.45)}
+.cross{position:relative;width:34px;height:52px}
+.cross::before,.cross::after{content:"";position:absolute;background:var(--gold);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.cross::before{left:14px;top:0;width:6px;height:52px}
+.cross::after{left:0;top:13px;width:34px;height:6px}
+.cover-art .t{font-family:var(--display);font-size:clamp(36px,5.4vw,54px);letter-spacing:.12em;line-height:1}
+.cover-art .s{font-family:var(--ui);font-size:12px;letter-spacing:.42em;font-weight:600}
+.cover-art .v{font-family:var(--scripture);font-size:15px;letter-spacing:.2em;margin-top:22px;opacity:.85}
+.ribbon{position:absolute;left:calc(50% + 46px);bottom:-30px;width:14px;height:48px;background:linear-gradient(90deg,#8d1a1f,#b3262c 50%,#8d1a1f);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);z-index:0}
+
+/* turning page */
+.leaf.turn{top:12px;bottom:12px;left:50%;right:14px}
+.leaf.turn .face{background:var(--paper);display:flex;flex-direction:column}
+.leaf.turn .front{background:linear-gradient(90deg,var(--paper-shade) 0,var(--paper) 9%,var(--paper) 100%)}
+.leaf.turn .back{background:linear-gradient(270deg,var(--paper-shade) 0,var(--paper) 9%,var(--paper) 100%)}
+.leaf.turn .face::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.0),rgba(0,0,0,.12));
+  opacity:0;animation:shade .9s ease}
+@keyframes shade{40%{opacity:1}100%{opacity:0}}
+.leaf.turn.flipped{transform:rotateY(-180deg)}
+
+/* page content */
+.pg{flex:1;display:flex;flex-direction:column;padding:22px 30px 18px;min-height:0;color:var(--ink)}
+.run{display:flex;justify-content:space-between;font-family:var(--scripture);font-size:13px;color:var(--ink-soft);
+  border-bottom:1px solid var(--paper-shade);padding-bottom:6px;letter-spacing:.04em}
+.body{flex:1;overflow:auto;min-height:0;padding-top:18px;scrollbar-width:thin}
+.foot{text-align:center;font-family:var(--scripture);font-size:12px;color:var(--ink-soft);padding-top:8px}
+.ref{font-family:var(--display);color:var(--rubric);font-size:22px;margin:0 0 14px}
+.verses{font-family:var(--scripture);margin:0;line-height:1.85;word-break:keep-all;overflow-wrap:anywhere}
+.verses sup{color:var(--rubric);font-family:var(--ui);font-weight:700;font-size:.55em;margin-right:4px;vertical-align:.7em}
+.verses .vs{margin:0 0 .5em}
+.title-pg{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;height:100%}
+.title-pg .bk{font-family:var(--display);font-size:clamp(34px,4.6vw,50px);line-height:1.1;color:var(--ink)}
+.title-pg .ch{font-family:var(--scripture);font-size:20px;color:var(--rubric);letter-spacing:.15em}
+.orn{width:120px;height:1px;background:linear-gradient(90deg,transparent,var(--gold-dk),transparent);margin:6px 0}
+.ctx{word-break:keep-all;margin-top:22px;max-width:30ch;font-family:var(--scripture);font-size:14px;color:var(--ink-soft);line-height:1.7}
+.ctx b{display:block;font-family:var(--ui);font-size:11px;letter-spacing:.12em;font-weight:600;margin-bottom:2px}
+.mhead{display:none}
+.blank{flex:1}
+
+.nav{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.nav button{border:1.5px solid var(--line);background:var(--field);color:var(--fg);border-radius:999px;padding:8px 18px;font-weight:600}
+.nav button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.nav button:disabled{opacity:.4;cursor:default}
+footer{color:var(--muted);font-size:13px;text-align:center}
+
+/* phone: one page at a time */
+@media (max-width:660px){
+  .book{width:min(440px,calc(100vw - 32px));height:520px}
+  .book[data-state="closed"]{transform:none}
+  .board{left:0;border-radius:6px 10px 10px 6px}
+  .page.left{display:none}
+  .page.right{left:10px}
+  .leaf.cover{left:0}
+  .leaf.turn{left:10px}
+  .book[data-state="open"] .leaf.cover{opacity:0;transition:transform .9s cubic-bezier(.45,.05,.25,1),opacity .25s .6s}
+  .leaf.turn .back .pg{visibility:hidden}
+  .ribbon{left:60px}
+  .pg{padding:18px 20px 14px}
+  .mhead{display:block}
+}
+@media (prefers-reduced-motion:reduce){.book,.leaf,.page.left{transition:none!important}.leaf.turn .face::after{animation:none}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>말씀 펼치기</h1>
+    <p>장과 절을 입력하면 성경이 펼쳐지고, 다른 말씀을 입력하면 페이지가 넘어갑니다.</p>
+  </header>
+
+  <form class="search" id="form" autocomplete="off">
+    <input id="q" type="text" inputmode="text" placeholder="예: 창세기 1장 1절" aria-label="찾을 말씀">
+    <button class="go" type="submit">펼치기</button>
+  </form>
+  <div class="chips" id="chips"><span>예시</span></div>
+  <p class="status" id="status" role="status">성경 본문을 불러오는 중…</p>
+
+  <div class="stage">
+    <div class="book" id="book" data-state="closed">
+      <div class="ribbon"></div>
+      <div class="board"></div>
+      <div class="page left" id="pL"></div>
+      <div class="page right" id="pR"></div>
+      <div class="leaf cover" id="cover">
+        <div class="face front">
+          <div class="frame"></div>
+          <div class="cover-art">
+            <div class="cross"></div>
+            <div class="t">성경전서</div>
+            <div class="s">HOLY BIBLE</div>
+            <div class="v">개역한글판</div>
+          </div>
+        </div>
+        <div class="face back"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button type="button" id="prev" disabled>‹ 앞 절</button>
+    <button type="button" id="next" disabled>다음 절 ›</button>
+  </div>
+  <footer>본문: 성경전서 개역한글판 © 대한성서공회</footer>
+</div>
+
+<script>
+const BOOKS=[
+["창세기","창"],["출애굽기","출"],["레위기","레"],["민수기","민"],["신명기","신"],["여호수아","수"],["사사기","삿"],["룻기","룻"],
+["사무엘상","삼상"],["사무엘하","삼하"],["열왕기상","왕상"],["열왕기하","왕하"],["역대상","대상"],["역대하","대하"],["에스라","스"],
+["느헤미야","느"],["에스더","에"],["욥기","욥"],["시편","시"],["잠언","잠"],["전도서","전"],["아가","아"],["이사야","사"],
+["예레미야","렘"],["예레미야애가","애"],["에스겔","겔"],["다니엘","단"],["호세아","호"],["요엘","욜"],["아모스","암"],["오바댜","옵"],
+["요나","욘"],["미가","미"],["나훔","나"],["하박국","합"],["스바냐","습"],["학개","학"],["스가랴","슥"],["말라기","말"],
+["마태복음","마"],["마가복음","막"],["누가복음","눅"],["요한복음","요"],["사도행전","행"],["로마서","롬"],["고린도전서","고전"],
+["고린도후서","고후"],["갈라디아서","갈"],["에베소서","엡"],["빌립보서","빌"],["골로새서","골"],["데살로니가전서","살전"],
+["데살로니가후서","살후"],["디모데전서","딤전"],["디모데후서","딤후"],["디도서","딛"],["빌레몬서","몬"],["히브리서","히"],
+["야고보서","약"],["베드로전서","벧전"],["베드로후서","벧후"],["요한일서","요일"],["요한이서","요이"],["요한삼서","요삼"],
+["유다서","유"],["요한계시록","계"]];
+const EXTRA={"요한1서":61,"요한2서":62,"요한3서":63,"요1서":61,"요2서":62,"요3서":63,"계시록":65,"행전":43,"애가":24,
+  "예레미야애가":24,"시":18,"아가서":21,"룻":7,"욥":17,"마태":39,"마가":40,"누가":41,"요한":42,"로마":44,"갈라디아":47,"에베소":48,
+  "빌립보":49,"골로새":50,"히브리":57,"야고보":58,"유다":64,"디도":55,"빌레몬":56,"창세":0,"출애굽":1,"레위":2,"민수":3,"신명":4,"사사":6,
+  "고린도전":45,"고린도후":46,"데살로니가전":51,"데살로니가후":52,"디모데전":53,"디모데후":54,"베드로전":59,"베드로후":60,"전도":20};
+const ALIASES=[];
+BOOKS.forEach(([n,a],i)=>{ALIASES.push([n,i],[a,i])});
+Object.entries(EXTRA).forEach(([k,i])=>ALIASES.push([k,i]));
+ALIASES.sort((x,y)=>y[0].length-x[0].length);
+const unit=b=>b===18?"편":"장";
+
+let BIBLE=null, pending=null, cur=null, busy=false;
+const $=id=>document.getElementById(id);
+const book=$("book"), pL=$("pL"), pR=$("pR"), status=$("status");
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TURN=reduced?0:900;
+const narrow=()=>matchMedia("(max-width:660px)").matches;
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function setStatus(t,err){status.textContent=t;status.classList.toggle("err",!!err)}
+
+function parse(raw){
+  const s=raw.replace(/\s+/g,"").replace(/[：]/g,":").replace(/[~〜–—]/g,"-").replace(/,$/,"");
+  if(!s) return {err:"찾을 말씀을 입력해 주세요. 예: 창세기 1장 1절"};
+  const hit=ALIASES.find(([k])=>s.startsWith(k));
+  if(!hit) return {err:`'${raw.trim()}'에서 성경 이름을 찾지 못했어요. 예: 요한복음 3장 16절, 요 3:16`};
+  const b=hit[1], rest=s.slice(hit[0].length);
+  const m=rest.match(/^(\d+)(?:장|편|:|\.)?(?:(\d+)절?(?:-(\d+)절?)?)?$/);
+  const name=BOOKS[b][0];
+  if(!m) return {err:`장과 절을 숫자로 적어 주세요. 예: ${name} 1${unit(b)} 1절`};
+  const c=+m[1], nch=BIBLE?BIBLE[b].length:999;
+  if(c<1||c>nch) return {err:`${name}은(는) ${nch}${unit(b)}까지 있어요.`};
+  if(!BIBLE) return {b,c,v1:m[2]?+m[2]:1,v2:m[3]?+m[3]:(m[2]?+m[2]:null)};
+  const nv=BIBLE[b][c-1].length;
+  let v1=m[2]?+m[2]:1, v2=m[3]?+m[3]:(m[2]?v1:nv);
+  if(v1<1||v1>nv) return {err:`${name} ${c}${unit(b)}은(는) ${nv}절까지 있어요.`};
+  if(v2<v1) [v1,v2]=[v2,v1];
+  v2=Math.min(v2,nv);
+  return {b,c,v1,v2};
+}
+
+function refLabel(r){const n=BOOKS[r.b][0];return `${n} ${r.c}${unit(r.b)} ${r.v1===r.v2?r.v1+"절":r.v1+"–"+r.v2+"절"}`}
+function short(r){return `${BOOKS[r.b][1]} ${r.c}:${r.v1}${r.v1===r.v2?"":"-"+r.v2}`}
+
+function rightHTML(r){
+  const vs=BIBLE[r.b][r.c-1];
+  let len=0, html="";
+  for(let v=r.v1;v<=r.v2;v++){len+=vs[v-1].length;html+=`<p class="vs"><sup>${v}</sup>${esc(vs[v-1])}</p>`}
+  const fs=len<70?1.75:len<140?1.45:len<300?1.2:len<700?1.05:.98;
+  return `<div class="pg"><div class="run"><span>${BOOKS[r.b][0]}</span><span>${short(r)}</span></div>
+    <div class="body"><div class="mhead"><div class="ref">${refLabel(r)}</div></div>
+    <div class="verses" style="font-size:${fs}rem">${html}</div></div>
+    <div class="foot">${r.c}</div></div>`;
+}
+function leftHTML(r){
+  const vs=BIBLE[r.b][r.c-1], prevV=r.v1>1?vs[r.v1-2]:null;
+  const ctx=prevV?`<div class="ctx"><b>바로 앞 말씀 · ${r.c}:${r.v1-1}</b>${esc(prevV)}</div>`:`<div class="ctx"><b>이 ${unit(r.b)}의 시작</b>${r.c}${unit(r.b)}은 모두 ${vs.length}절입니다.</div>`;
+  return `<div class="pg"><div class="run"><span>${r.b<39?"구약":"신약"}</span><span>${BOOKS[r.b][0]}</span></div>
+    <div class="body"><div class="title-pg"><div class="bk">${BOOKS[r.b][0]}</div><div class="orn"></div>
+    <div class="ch">제 ${r.c} ${unit(r.b)}</div>${ctx}</div></div><div class="foot">${r.c}</div></div>`;
+}
+
+const wait=ms=>new Promise(res=>setTimeout(res,ms));
+
+async function show(r,dir){
+  if(busy) return; busy=true;
+  setStatus(refLabel(r));
+  if(book.dataset.state==="closed"){
+    pR.innerHTML=rightHTML(r); pL.innerHTML=leftHTML(r);
+    book.dataset.state="open";
+    await wait(reduced?0:1100);
+  }else{
+    const leaf=document.createElement("div");
+    leaf.className="leaf turn";
+    if(dir<0){
+      leaf.classList.add("flipped");
+      leaf.innerHTML=`<div class="face front">${rightHTML(r)}</div><div class="face back">${pL.innerHTML}</div>`;
+      book.appendChild(leaf); pL.innerHTML=leftHTML(r);
+      leaf.getBoundingClientRect();
+      leaf.classList.remove("flipped");
+      await wait(TURN+30); pR.innerHTML=rightHTML(r);
+    }else{
+      leaf.innerHTML=`<div class="face front">${pR.innerHTML}</div><div class="face back">${leftHTML(r)}</div>`;
+      book.appendChild(leaf); pR.innerHTML=rightHTML(r);
+      leaf.getBoundingClientRect();
+      leaf.classList.add("flipped");
+      await wait(TURN+30); pL.innerHTML=leftHTML(r);
+    }
+    leaf.remove();
+  }
+  cur=r; updateNav(); busy=false;
+}
+
+function order(r){return r.b*1e6+r.c*1e3+r.v1}
+function step(d){
+  if(!cur) return null;
+  let {b,c}=cur, v=d>0?cur.v2+1:cur.v1-1;
+  if(d>0 && v>BIBLE[b][c-1].length){v=1;c++; if(c>BIBLE[b].length){c=1;b++; if(b>65) return null}}
+  if(d<0 && v<1){c--; if(c<1){b--; if(b<0) return null; c=BIBLE[b].length} v=BIBLE[b][c-1].length}
+  return {b,c,v1:v,v2:v};
+}
+function updateNav(){$("prev").disabled=!step(-1);$("next").disabled=!step(1)}
+
+function go(text){
+  if(!BIBLE){pending=text;setStatus("성경 본문을 불러오는 중이에요. 다 불러오면 바로 펼쳐집니다.");return}
+  const r=parse(text);
+  if(r.err){setStatus(r.err,true);return}
+  show(r, cur&&order(r)<order(cur)?-1:1);
+}
+
+$("form").addEventListener("submit",e=>{e.preventDefault();go($("q").value)});
+$("prev").addEventListener("click",()=>{const r=step(-1);if(r){$("q").value=refLabel(r);show(r,-1)}});
+$("next").addEventListener("click",()=>{const r=step(1);if(r){$("q").value=refLabel(r);show(r,1)}});
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"||!cur) return;
+  if(e.key==="ArrowRight") $("next").click();
+  if(e.key==="ArrowLeft") $("prev").click();
+});
+["창세기 1장 1절","요한복음 3장 16절","시편 23편 1-6절","로마서 8:28","빌 4:13","요일 1:9"].forEach(t=>{
+  const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=t;
+  b.addEventListener("click",()=>{$("q").value=t;go(t)});$("chips").appendChild(b);
+});
+
+(async()=>{
+  try{
+    if(window.BIBLE_DATA){BIBLE=window.BIBLE_DATA;setStatus("준비됐어요. 말씀을 입력하고 ‘펼치기’를 누르세요.");if(pending){const t=pending;pending=null;go(t)}return}
+    const res=await fetch("bible-krv.json");
+    if(!res.ok) throw new Error(res.status);
+    const reader=res.body.getReader(), chunks=[]; let got=0;
+    for(;;){const {done,value}=await reader.read(); if(done) break; chunks.push(value); got+=value.length;
+      setStatus(`성경 본문을 불러오는 중… ${(got/1048576).toFixed(1)} / 4.3 MB`)}
+    const all=new Uint8Array(got); let o=0; for(const c of chunks){all.set(c,o);o+=c.length}
+    BIBLE=JSON.parse(new TextDecoder().decode(all));
+    setStatus("준비됐어요. 말씀을 입력하고 ‘펼치기’를 누르세요.");
+    if(pending){const t=pending;pending=null;go(t)}
+  }catch(e){setStatus("성경 본문을 불러오지 못했어요. 페이지를 새로고침해 주세요.",true)}
+})();
+</script>
+</body>
+</html>
