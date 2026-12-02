@@ -35,6 +35,16 @@ body{background:var(--bg);color:var(--fg);font-family:var(--ui);font-size:16px;l
 header h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,5vw,38px);margin:0;text-wrap:balance}
 header p{margin:2px 0 0;color:var(--muted)}
 form.search{display:flex;gap:8px}
+.mic{flex:none;width:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;padding:0}
+.mic:hover{border-color:var(--accent)}
+.mic:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.mic.listening{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}50%{box-shadow:0 0 0 9px transparent}}
+.fsrow{display:flex;gap:8px;width:100%}
+.mic.dark{border-radius:999px;width:52px;background:rgba(20,14,10,.72);color:#f1d48a;border:2px solid rgba(207,169,78,.7)}
+.mic.dark.listening{background:#a3271e;color:#fff;border-color:#f1d48a}
+@media (prefers-reduced-motion:reduce){.mic.listening{animation:none}}
 form.search input{flex:1;min-width:0;font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;
   border:1.5px solid var(--line);background:var(--field);color:var(--fg)}
 form.search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
@@ -65,7 +75,7 @@ body.slide .stage{height:100%;background:#000;border-radius:0}
 body.slide .book{width:min(100vw,177.78vh)}
 body.slide .stage .fsbar{display:flex;bottom:12px}
 body.slide .fsbar input{font-size:clamp(14px,2.2vw,22px);padding:8px 16px}
-.fsbar input{width:100%;font-family:var(--ui);font-size:22px;font-weight:600;padding:12px 18px;border-radius:999px;
+.fsbar input{flex:1;min-width:0;font-family:var(--ui);font-size:22px;font-weight:600;padding:12px 18px;border-radius:999px;
   border:2px solid rgba(207,169,78,.7);background:rgba(20,14,10,.72);color:#fbf3dc;text-align:center;opacity:.55;transition:opacity .2s}
 .fsbar input:focus,.fsbar input:hover{opacity:1;outline:none;border-color:#cfa94e}
 .fsbar input::placeholder{color:#cdbf9c}
@@ -147,7 +157,8 @@ footer{color:var(--muted);font-size:13px;text-align:center}
   </header>
 
   <form class="search" id="form" autocomplete="off">
-    <input id="q" type="text" placeholder="예: 창세기 1장 1절 입력 후 Enter" aria-label="찾을 말씀" enterkeyhint="go">
+    <input id="q" type="text" placeholder="예: 창세기 1장 1절 입력 후 Enter, 또는 🎤 눌러 말하기" aria-label="찾을 말씀" enterkeyhint="go">
+    <button type="button" class="mic" id="mic" aria-label="말로 입력하기" title="말로 입력하기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button>
   </form>
   <div class="chips" id="chips"><span>예시</span></div>
   <p class="status" id="status" role="status">성경 본문을 불러오는 중…</p>
@@ -171,7 +182,8 @@ footer{color:var(--muted);font-size:13px;text-align:center}
       </div>
     </div>
     <form class="fsbar" id="fsform" autocomplete="off">
-      <input id="fsq" type="text" placeholder="말씀 입력 후 Enter (예: 요 3:16)" aria-label="찾을 말씀" enterkeyhint="go">
+      <div class="fsrow"><input id="fsq" type="text" placeholder="말씀 입력 후 Enter (예: 요 3:16)" aria-label="찾을 말씀" enterkeyhint="go">
+      <button type="button" class="mic dark" id="fsmic" aria-label="말로 입력하기" title="말로 입력하기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button></div>
       <div class="msg" id="fsmsg"></div>
     </form>
   </div>
@@ -343,6 +355,43 @@ document.addEventListener("keydown",e=>{
     if(pending){const t=pending;pending=null;go(t)}
   }catch(e){setStatus("성경 본문을 불러오지 못했어요. 페이지를 새로고침해 주세요.",true)}
 })();
+/* ---- voice input (Web Speech API, Korean) ---- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+function korNum(w){const D={"일":1,"이":2,"삼":3,"사":4,"오":5,"육":6,"륙":6,"칠":7,"팔":8,"구":9},U={"십":10,"백":100};
+  let tot=0,cur=0;for(const ch of w){if(ch in D)cur=D[ch];else{tot+=(cur||1)*U[ch];cur=0}}return tot+cur}
+function normVoice(t){
+  return t.replace(/[.?!,。]/g," ").replace(/제\s*(?=\d|[일이삼사오육칠팔구십백])/g,"")
+    .replace(/([일이삼사오육륙칠팔구십백]+)(?=\s*(?:장|편|절|부터|에서|까지))/g,m=>korNum(m))
+    .replace(/절?\s*(부터|에서)\s*/g,"-").replace(/까지/g,"").replace(/\s+/g," ").trim();
+}
+function voiceGo(alts,input){
+  const list=alts.map(normVoice).filter(Boolean);
+  if(!list.length){setStatus("말씀이 들리지 않았어요. 🎤를 다시 눌러 주세요.",true);return}
+  const t0=list[0].replace(/\s/g,"");
+  if(/^(다음|넥스트)/.test(t0)){$("next").click();input.value="";return}
+  if(/^(앞|이전|전절)/.test(t0)){$("prev").click();input.value="";return}
+  const ok=BIBLE?list.find(t=>!parse(t).err):null;
+  input.value=ok||list[0]; go(input.value);
+}
+function listen(btn,input){
+  if(!SR){setStatus("이 브라우저는 음성 입력을 지원하지 않아요. 크롬이나 엣지에서 열어 주세요.",true);return}
+  if(rec){rec.stop();return}
+  rec=new SR(); rec.lang="ko-KR"; rec.interimResults=true; rec.maxAlternatives=5; rec.continuous=false;
+  let alts=[];
+  btn.classList.add("listening"); setStatus("듣고 있어요… 예: “요한복음 3장 16절”, “다음”");
+  rec.onresult=e=>{let t="";for(const r of e.results)t+=r[0].transcript; input.value=t;
+    const last=e.results[e.results.length-1]; if(last.isFinal) alts=Array.from(last,a=>a.transcript);};
+  rec.onerror=e=>{const m={"not-allowed":"마이크 사용이 막혀 있어요. 주소창의 마이크 권한을 ‘허용’으로 바꿔 주세요.",
+    "service-not-allowed":"이 화면에서는 마이크를 쓸 수 없어요. 크롬이나 엣지에서 직접 열어 주세요.",
+    "no-speech":"말씀이 들리지 않았어요. 🎤를 다시 눌러 주세요.","audio-capture":"마이크를 찾지 못했어요. 마이크 연결을 확인해 주세요.",
+    "network":"음성 인식에는 인터넷 연결이 필요해요."}[e.error]; if(m){setStatus(m,true);alts=[]}};
+  rec.onend=()=>{btn.classList.remove("listening"); rec=null; if(alts.length) voiceGo(alts,input);
+    else if(status.textContent.startsWith("듣고")) setStatus("말씀이 들리지 않았어요. 🎤를 다시 눌러 주세요.",true)};
+  try{rec.start()}catch(err){btn.classList.remove("listening");rec=null;setStatus("음성 입력을 시작하지 못했어요. 다시 눌러 주세요.",true)}
+}
+$("mic").addEventListener("click",()=>listen($("mic"),$("q")));
+$("fsmic").addEventListener("click",()=>listen($("fsmic"),$("fsq")));
 $("fsform").addEventListener("submit",e=>{e.preventDefault();go($("fsq").value);$("fsq").select()});
 new MutationObserver(()=>{const t=status.textContent;$("fsmsg").textContent=(status.classList.contains("err")||(document.body.classList.contains("slide")&&t.includes("불러오는")))?t:""}).observe(status,{childList:true,characterData:true,subtree:true,attributes:true});
 document.addEventListener("fullscreenchange",()=>{ if(document.fullscreenElement){ setTimeout(()=>book.isConnected&&window.dispatchEvent(new Event("resize")),50); setTimeout(()=>fit(pR),100) } else setTimeout(()=>fit(pR),100) });
