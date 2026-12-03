@@ -277,9 +277,9 @@ button:focus-visible { outline: 2px solid var(--ink1); outline-offset: 2px; }
       if (cands.length) p = pick(cands);
       else { const [x, y] = edgePoint(); p = makeFree(x, y, tg.c); parts.push(p); }
       p.state = "fly"; p.tg = tg; p.from = null;
-      // 첫 글자부터 0.5초 간격으로 차례대로
-      p.t0 = now + (reduce ? 0 : tg.si * 500 + Math.random() * 60);
-      p.dur = reduce ? 1 : 900 + Math.random() * 150;
+      // 첫 글자부터 한 글자씩, 한 글자당 2초 (날아오기 약 1.5초 + 또렷해지기 약 0.5초)
+      p.t0 = now + (reduce ? 0 : tg.si * 2000 + Math.random() * 60);
+      p.dur = reduce ? 1 : 1400 + Math.random() * 100;
       tg.p = p;
     }
     cur = c;
@@ -382,7 +382,7 @@ button:focus-visible { outline: 2px solid var(--ink1); outline-offset: 2px; }
       cur.sylls.forEach((sy, i) => {
         if (!done[i]) return;
         if (!sy.at) sy.at = now;
-        if (now - sy.at > 150) sy.a = reduce ? 1 : Math.min(1, sy.a + dt / 500);
+        if (now - sy.at > 100) sy.a = reduce ? 1 : Math.min(1, sy.a + dt / 400);
       });
       textA = cur.sylls.reduce((m, s) => Math.min(m, s.a), 1);
     }
