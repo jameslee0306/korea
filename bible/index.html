@@ -12,6 +12,14 @@
 <meta property="og:image:width" content="1080">
 <meta property="og:image:height" content="1080">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d3f5a">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="성경뽑기">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>*,*::before,*::after{box-sizing:border-box}html{color-scheme:light}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}
 .wrap{padding-left:max(16px,env(safe-area-inset-left,0px))!important;padding-right:max(16px,env(safe-area-inset-right,0px))!important}</style>
 <title>무작위 성경목록 하기</title>
@@ -87,6 +95,11 @@ section h2{font-size:20px;margin:0 0 10px;color:var(--deep);font-weight:800}
 .wrap{padding-block:14px 40px;gap:16px}
 .stage{min-height:220px}
 .reset{margin-top:12px;border:0;background:none;color:var(--muted);text-decoration:underline;font:inherit;font-size:15px;cursor:pointer;padding:6px 0}
+.install{max-width:520px;width:100%;margin:0 auto;background:var(--surface);border:2px dashed var(--deep);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.install strong{font-size:19px;color:var(--deep)}
+.install p{margin:0;font-size:17px;color:var(--ink)}
+.install button{font-family:var(--body);font-weight:800;font-size:20px;border:0;border-radius:14px;padding:14px;background:var(--deep);color:var(--surface);cursor:pointer}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--deep);color:var(--surface);padding:12px 20px;border-radius:999px;font-size:17px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:20}
 @media (max-width:460px){.add{grid-template-columns:1fr 80px}.add button{grid-column:1/-1;padding:14px}}
 @media (prefers-reduced-motion:reduce){.stage *{animation:none!important}}
 </style>
@@ -131,6 +144,12 @@ section h2{font-size:20px;margin:0 0 10px;color:var(--deep);font-weight:800}
   </section>
   </div>
   </details>
+
+  <div class="install" id="install" hidden>
+    <strong>📲 이 앱을 내 컴퓨터·휴대폰에 설치하기</strong>
+    <p id="installText"></p>
+    <button type="button" id="installBtn" hidden>앱 설치하기</button>
+  </div>
 </div>
 
 <script>
@@ -254,6 +273,64 @@ $("resetBtn").addEventListener("click",()=>{
 });
 
 render();
+
+/* ===== 앱 설치 · 자동 업데이트 ===== */
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const ua = navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes("Macintosh") && "ontouchend" in document);
+const isKakao = /KAKAOTALK/i.test(ua);
+const box = $("install"), txt = $("installText"), btn = $("installBtn");
+let deferred = null;
+
+function showInstall(){
+  if (standalone) return;
+  box.hidden = false;
+  if (isKakao) {
+    txt.innerHTML = "카톡 안에서는 설치가 안 돼요.<br>오른쪽 아래(또는 위) <b>⋮ 메뉴 → 다른 브라우저로 열기</b>를 누른 뒤 설치해 주세요.";
+    btn.hidden = true;
+  } else if (deferred) {
+    txt.textContent = "버튼을 누르면 바탕화면·홈 화면에 앱 아이콘이 생겨요.";
+    btn.hidden = false;
+  } else if (isIOS) {
+    txt.innerHTML = "사파리 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르세요.";
+    btn.hidden = true;
+  } else {
+    txt.innerHTML = "브라우저 메뉴(⋮)에서 <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요.";
+    btn.hidden = true;
+  }
+}
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; showInstall(); });
+btn.addEventListener("click", async () => {
+  if (!deferred) return;
+  deferred.prompt();
+  const r = await deferred.userChoice.catch(() => null);
+  deferred = null;
+  if (r && r.outcome === "accepted") { box.hidden = true; }
+  else showInstall();
+});
+window.addEventListener("appinstalled", () => { box.hidden = true; toast("설치됐어요! 바탕화면·홈 화면에서 열어보세요"); });
+showInstall();
+
+function toast(t){
+  const el = document.createElement("div"); el.className = "toast"; el.textContent = t;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 3500);
+}
+
+if ("serviceWorker" in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    try { sessionStorage.setItem("bible-draw-updated", "1"); } catch (e) {}
+    location.reload();
+  });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+    // 앱을 켜 둔 채로 있어도 다시 볼 때마다 새 버전이 있는지 확인
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+  }).catch(() => {});
+  try { if (sessionStorage.getItem("bible-draw-updated")) { sessionStorage.removeItem("bible-draw-updated"); toast("새 버전으로 업데이트됐어요 ✨"); } } catch (e) {}
+}
 </script>
 
 </body>
