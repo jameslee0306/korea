@@ -8,7 +8,7 @@
 <meta property="og:url" content="https://jameslee0306.github.io/korea/bible/">
 <meta property="og:title" content="무작위 성경목록 하기">
 <meta property="og:description" content="오늘은 어디를 외울까요? 🎲 버튼을 눌러보세요!">
-<meta property="og:image" content="https://jameslee0306.github.io/korea/bible/images/og.png">
+<meta property="og:image" content="https://jameslee0306.github.io/korea/bible/images/og13.png">
 <meta property="og:image:width" content="1080">
 <meta property="og:image:height" content="1080">
 <meta name="twitter:card" content="summary_large_image">
@@ -110,7 +110,7 @@ section h2{font-size:20px;margin:0 0 10px;color:var(--deep);font-weight:800}
 <div class="wrap">
   <header class="cover">
     <h1 class="sr">무작위 성경목록 하기</h1>
-    <img src="images/cover.jpg" alt="무작위 성경목록 하기 — 오늘은 어디를 외울까요?" width="900" height="900">
+    <img src="images/cover13.jpg" alt="무작위 성경목록 하기 — 오늘은 어디를 외울까요?" width="900" height="900">
   </header>
 
   <button class="draw" id="drawBtn">🎲 목록 뽑기</button>
@@ -157,7 +157,7 @@ section h2{font-size:20px;margin:0 0 10px;color:var(--deep);font-weight:800}
 <script>
 const EMOJI = {
  "창세기":"🌍","출애굽기":"🌊","레위기":"🔥","민수기":"🏕️","신명기":"📜",
- "여호수아":"🎺","사사기":"⚔️","룻기":"🌾","사무엘상":"👑","사무엘하":"🎵","열왕기상":"🏛️","열왕기하":"🐎",
+ "여호수아":"🎺","사사기":"⚔️","룻기":"🌾","사무엘상":"👑","사무엘하":"🏰","열왕기상":"🏛️","열왕기하":"🐎",
  "역대상":"📋","역대하":"🕍","에스라":"📖","느헤미야":"🧱","에스더":"👸","욥기":"🌪️","시편":"🎶","잠언":"💡",
  "전도서":"⏳","아가":"🌹","이사야":"🕊️","예레미야":"😢","예레미야애가":"💧","에스겔":"🦴","다니엘":"🦁",
  "호세아":"💍","요엘":"🦗","아모스":"⚖️","오바댜":"⛰️","요나":"🐋","미가":"🏘️","나훔":"🌀","하박국":"🗼",
@@ -174,14 +174,14 @@ const DEFAULTS = [
  {name:"레위기",emoji:"🔥",video:"videos/leviticus.mp4"},
  {name:"민수기",emoji:"🏕️",video:"videos/numbers.mp4"},
  {name:"신명기",emoji:"📜",video:"videos/deuteronomy.mp4"},
- {name:"여호수아",emoji:"🎺",video:"videos/joshua.mp4?v=7"},
- {name:"사사기",emoji:"⚔️",video:"videos/judges.mp4?v=7"},
- {name:"룻기",emoji:"🌾",video:"videos/ruth.mp4?v=7"},
- {name:"사무엘상",emoji:"👑",video:"videos/1samuel.mp4?v=7"},
- {name:"사무엘하",emoji:"🎵",video:"videos/2samuel.mp4?v=7"},
- {name:"열왕기하",emoji:"🐎",video:"videos/2kings.mp4?v=7"},
- {name:"역대상",emoji:"📋",video:"videos/1chronicles.mp4?v=7"},
- {name:"역대하",emoji:"🕍",video:"videos/2chronicles.mp4?v=7"}
+ {name:"여호수아",emoji:"🎺",video:"videos/joshua.mp4?v=8"},
+ {name:"사사기",emoji:"⚔️",video:"videos/judges.mp4?v=8"},
+ {name:"룻기",emoji:"🌾",video:"videos/ruth.mp4?v=8"},
+ {name:"사무엘상",emoji:"👑",video:"videos/1samuel.mp4?v=8"},
+ {name:"사무엘하",emoji:"🏰",video:"videos/2samuel.mp4?v=8"},
+ {name:"열왕기하",emoji:"🐎",video:"videos/2kings.mp4?v=8"},
+ {name:"역대상",emoji:"📋",video:"videos/1chronicles.mp4?v=8"},
+ {name:"역대하",emoji:"🕍",video:"videos/2chronicles.mp4?v=8"}
 ];
 const KEY="bible-draw-list-v1";
 let list = load();
@@ -200,7 +200,7 @@ function load(){
   let seen=[]; try{ seen=JSON.parse(localStorage.getItem(KEY+"-seen"))||[]; }catch(e){}
   for(const d of DEFAULTS){
     const have=saved.find(b=>b.name===d.name);
-    if(have){ if(d.video) have.video=d.video; }
+    if(have){ if(d.video) have.video=d.video; have.emoji=d.emoji; }
     else if(!seen.includes(d.name)) saved.push({...d});
   }
   saved.sort((a,b)=>{const i=DEFAULTS.findIndex(d=>d.name===a.name), j=DEFAULTS.findIndex(d=>d.name===b.name); return (i<0?999:i)-(j<0?999:j);});
