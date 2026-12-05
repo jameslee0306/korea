@@ -109,7 +109,7 @@ section h2{font-size:20px;margin:0 0 10px;color:var(--deep);font-weight:800}
 <div class="wrap">
   <header class="cover">
     <h1 class="sr">무작위 성경목록 하기</h1>
-    <img src="images/cover.jpg" alt="무작위 성경목록 하기 — 오늘은 어디를 외울까요? 창세기, 출애굽기, 레위기, 민수기, 신명기" width="900" height="900">
+    <img src="images/cover.jpg" alt="무작위 성경목록 하기 — 오늘은 어디를 외울까요?" width="900" height="900">
   </header>
 
   <button class="draw" id="drawBtn">🎲 목록 뽑기</button>
@@ -140,7 +140,7 @@ section h2{font-size:20px;margin:0 0 10px;color:var(--deep);font-weight:800}
       <button type="submit">＋ 추가</button>
     </form>
     <p class="msg" id="msg">이모콘 칸을 비워두면 성경 이름에 맞게 자동으로 붙어요.</p>
-    <button class="reset" id="resetBtn" type="button">처음 5권으로 되돌리기</button>
+    <button class="reset" id="resetBtn" type="button">기본 목록으로 되돌리기</button>
   </section>
   </div>
   </details>
@@ -171,7 +171,15 @@ const DEFAULTS = [
  {name:"출애굽기",emoji:"🌊",video:"videos/exodus.mp4"},
  {name:"레위기",emoji:"🔥",video:"videos/leviticus.mp4"},
  {name:"민수기",emoji:"🏕️",video:"videos/numbers.mp4"},
- {name:"신명기",emoji:"📜",video:"videos/deuteronomy.mp4"}
+ {name:"신명기",emoji:"📜",video:"videos/deuteronomy.mp4"},
+ {name:"여호수아",emoji:"🎺",video:"videos/joshua.mp4"},
+ {name:"사사기",emoji:"⚔️",video:"videos/judges.mp4"},
+ {name:"룻기",emoji:"🌾",video:"videos/ruth.mp4"},
+ {name:"사무엘상",emoji:"👑",video:"videos/1samuel.mp4"},
+ {name:"사무엘하",emoji:"🎵",video:"videos/2samuel.mp4"},
+ {name:"열왕기하",emoji:"🐎",video:"videos/2kings.mp4"},
+ {name:"역대상",emoji:"📋",video:"videos/1chronicles.mp4"},
+ {name:"역대하",emoji:"🕍",video:"videos/2chronicles.mp4"}
 ];
 const KEY="bible-draw-list-v1";
 let list = load();
@@ -183,8 +191,19 @@ const stage=$("stage"), emojiEl=$("emoji"), nameEl=$("name"), hintEl=$("hint"),
       chips=$("chips"), msg=$("msg");
 
 function load(){
-  try{ const s=JSON.parse(localStorage.getItem(KEY)); if(Array.isArray(s)&&s.length) return s; }catch(e){}
-  return DEFAULTS.map(b=>({...b}));
+  let saved=null;
+  try{ const s=JSON.parse(localStorage.getItem(KEY)); if(Array.isArray(s)&&s.length) saved=s; }catch(e){}
+  if(!saved) return DEFAULTS.map(b=>({...b}));
+  // 새로 나온 권과 영상을 예전에 저장한 목록에도 넣어줌 (한 번만)
+  let seen=[]; try{ seen=JSON.parse(localStorage.getItem(KEY+"-seen"))||[]; }catch(e){}
+  for(const d of DEFAULTS){
+    const have=saved.find(b=>b.name===d.name);
+    if(have){ if(!have.video) have.video=d.video; }
+    else if(!seen.includes(d.name)) saved.push({...d});
+  }
+  saved.sort((a,b)=>{const i=DEFAULTS.findIndex(d=>d.name===a.name), j=DEFAULTS.findIndex(d=>d.name===b.name); return (i<0?999:i)-(j<0?999:j);});
+  try{ localStorage.setItem(KEY+"-seen", JSON.stringify(DEFAULTS.map(d=>d.name))); localStorage.setItem(KEY, JSON.stringify(saved)); }catch(e){}
+  return saved;
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(list)); }catch(e){} }
 
@@ -269,7 +288,7 @@ $("addForm").addEventListener("submit",e=>{
 
 $("resetBtn").addEventListener("click",()=>{
   list=DEFAULTS.map(b=>({...b})); last=null; save(); render();
-  setMsg("처음 5권으로 되돌렸어요.");
+  setMsg("기본 목록으로 되돌렸어요.");
 });
 
 render();
