@@ -1,12 +1,12 @@
 // 무작위 성경목록 하기 — 앱 업데이트 담당
 // 앱을 고칠 때마다 VERSION 숫자를 올리면, 설치한 모든 사람의 앱이 다음에 열 때 새 버전으로 바뀝니다.
-const VERSION = "2026-12-06-13";
+const VERSION = "2026-12-06-14";
 const CACHE = "bible-draw-" + VERSION;
 const CORE = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./images/cover16.jpg",
+  "./images/cover19.jpg",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
 ];
