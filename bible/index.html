@@ -114,6 +114,12 @@ section h2{font-size:20px;margin:0 0 10px;color:var(--deep);font-weight:800}
   </header>
 
   <button class="draw" id="drawBtn">🎲 목록 뽑기</button>
+  <div class="install" id="install" hidden>
+    <strong>📲 내 휴대폰·컴퓨터에 앱 설치하기</strong>
+    <p id="installText"></p>
+    <button type="button" id="installBtn" hidden>앱 설치하기</button>
+    <p id="offline" style="font-size:15px;color:var(--muted)"></p>
+  </div>
 
   <div class="stage" id="stage" aria-live="polite" hidden>
     <div class="emoji" id="emoji"></div>
@@ -147,11 +153,6 @@ section h2{font-size:20px;margin:0 0 10px;color:var(--deep);font-weight:800}
   </div>
   </details>
 
-  <div class="install" id="install" hidden>
-    <strong>📲 이 앱을 내 컴퓨터·휴대폰에 설치하기</strong>
-    <p id="installText"></p>
-    <button type="button" id="installBtn" hidden>앱 설치하기</button>
-  </div>
 </div>
 
 <script>
@@ -367,7 +368,13 @@ if ("serviceWorker" in navigator) {
     try { sessionStorage.setItem("bible-draw-updated", "1"); } catch (e) {}
     location.reload();
   });
+  navigator.serviceWorker.addEventListener("message", e => {
+    const d=e.data||{}; if (d.type!=="videos") return;
+    const el=document.getElementById("offline"); if(!el) return;
+    el.textContent = d.done<d.total ? `인터넷 없이도 쓰도록 영상 저장 중… ${d.done}/${d.total}` : "✓ 영상 저장 완료 — 이제 인터넷 없이도 쓸 수 있어요";
+  });
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+    navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage("save-videos"));
     // 앱을 켜 둔 채로 있어도 다시 볼 때마다 새 버전이 있는지 확인
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
   }).catch(() => {});
