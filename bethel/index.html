@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>벧엘 기도제목</title>
-<meta name="claude:search" content="벧엘기도모임 기도제목을 함께 보는 앱. 이름을 눌러 기도제목을 찾고, 아래 칸에서 새 기도제목을 추가하고, 카드마다 수정과 삭제를 할 수 있다. 짙은 남색 머리에 빛과 꽃가지에 둘린 기도하는 손 그림, 저마다 다른 꽃으로 꾸민 액자 모양 카드 목록. 기도 노트, 중보기도 게시판.">
+<meta name="claude:search" content="벧엘기도모임 기도제목을 함께 보는 앱. 이름을 눌러 기도제목을 찾고, 아래 칸에서 새 기도제목을 추가하고, 카드마다 수정과 삭제를 할 수 있다. 짙은 남색 머리에 빛과 꽃가지에 둘린 기도하는 손 그림, 위에는 한 장씩 넘겨 보는 큰 글씨 선언문과 긴급 기도 제목, 아래에는 저마다 다른 꽃으로 꾸민 액자 모양 카드 목록. 기도 노트, 중보기도 게시판.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#17255e">
@@ -14,7 +14,7 @@
 if(!/iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d1433);--ink:light-dark(#141a33,#eef0fb);--soft:light-dark(#e8ecff,#1b2658);--line:light-dark(#c3cbef,#3a478a);--blue:light-dark(#1f3bb3,#a9b8ff);--btn:light-dark(#1f3bb3,#c4ceff);--on:light-dark(#fff,#0d1433);--red:light-dark(#c0202b,#ff9a98);--fs:18px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -64,6 +64,17 @@ nav{padding-top:20px}#names{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #fab{position:fixed;right:16px;bottom:16px;box-shadow:0 3px 12px #0006;border-radius:30px}
 footer{padding:24px 0 96px;font-size:16px}
 </style>
+<style>
+#deck{background:#2a3f9c;padding:6px 0 18px}#deck .w{padding-inline:12px}
+#pages{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;transition:height .2s}#pages::-webkit-scrollbar{display:none}
+.s{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;color:#17110a;color-scheme:light;background:radial-gradient(#fffdf6,#fbeecb);border:5px solid #c9982f;border-radius:10px;box-shadow:inset 0 0 0 4px #fffaf0,inset 0 0 0 6px #e2bd62;padding:30px 24px;text-align:center;display:flex;flex-direction:column;justify-content:center;font-weight:800;font-size:clamp(calc(var(--fs)*1.45),5vw,calc(var(--fs)*2.2));line-height:1.5}
+.s>b{font:700 1.7em/1 Hahmlet,serif;color:#a8741a;margin-bottom:.35em}.s p{margin:0;text-wrap:pretty}.r{color:#d3000c}.b{color:#005fae}.n{color:#002060}
+.s.u{border-color:#c0202b;box-shadow:inset 0 0 0 4px #fffaf0,inset 0 0 0 6px #e58a86;justify-content:flex-start;--line:#d9b9a0;--blue:#1f3bb3;--btn:#1f3bb3;--on:#fff;--red:#c0202b;--bg:#fffdf6;--ink:#17110a;--soft:#e8ecff}
+.s.u h2{font:800 1.2em/1.3 "Noto Sans KR",sans-serif;color:#c0202b}.u ol{margin:14px 0 0;padding-left:1.5em;text-align:left}.u li{margin-bottom:16px}.u li::marker{color:#c0202b}.u .row{margin-top:8px}.u button{font-size:max(16px,.62em)}.u form{text-align:left;font-size:var(--fs);font-weight:500;margin-top:10px}.u>.row{justify-content:center}
+#tabs{display:flex;gap:5px;margin-top:12px}#tabs button{flex:1;padding:0;color:#fff;border-color:#8a9be6;font-size:18px}#tabs button:last-child{flex:none;padding:0 9px;white-space:nowrap;font-size:17px;color:#fff;background:#b3202a;border-color:#ff9a98}#tabs button[aria-current=true]{background:#ffe08a;border-color:#ffe08a;color:#17255e}#tabs .nw{color:inherit;margin-left:3px;font-size:12px}
+.go{display:flex;gap:12px;margin-top:10px}.go button{flex:1;color:#fff;border-color:#8a9be6;font-size:22px}.go button:disabled{opacity:.35}
+</style>
+<section id="deck" hidden><div class="w"><div id="pages" tabindex="0"></div><div id="tabs"></div><div class="go"><button type="button" id="prev" aria-label="이전">◀</button><button type="button" id="next" aria-label="다음">▶</button></div></div></section>
 <section class="verse"><div class="w"><p><b>“우리가 유대인이나 헬라인이나 종이나 자유인이나 다 한 성령으로 세례를 받아 한 몸이 되었고 또 다 한 성령을 마시게 하였느니라” (고전 12:13)</b></p><p style="margin-top:8px">우리는 이 시간 예수그리스도의 심장으로 함께하는 선교사님들을 위해 기도하겠습니다.</p></div></section>
 <main class="w">
 <form id="gate" hidden><label for="code">모임 암호를 넣어 주세요</label><input id="code" autocomplete="off"><div class="row"><button class="main">들어가기</button></div></form>
@@ -85,6 +96,11 @@ const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.ap
 let list=[],edit=JSON.parse(ls.get('edit')||'null'),more=JSON.parse(ls.get('more')||'null'),busy=false,key=ls.get('key')||'',timer;
 const lines=t=>t.split('\n').map(x=>x.replace(/^\s*\d{1,2}[.)]\s*(?=\S)/,'').trim()).filter(Boolean);
 if(location.hash.startsWith('#k=')){try{key=decodeURIComponent(location.hash.slice(3))}catch{}ls.set('key',key)}
+// 사명 선언문 슬라이드 (모임 암호가 맞아야 풀림)
+const ENC='HTTdIfWUBeGyTQ/nNmNS6Ey/TFq8yBI3XxaNCnrV5tWpYeyGYGXyv+Lifqw3j1TxbvFPy571cJnr9hqNL2uMoDlnMNIzxKqUEtGMJelqOWGD95lUVfcy+DLLUEN6Ff+9/s+HTCKcWvbaEB3o5lKeN4XOfDX+cVGQ284nHNTg1wZFERsrKo9GOWts9LILKJ4pqzsIyhnaaZKgzXsndeFamd/N7DqwHiDA+zgEAeuQ4mpva34CkEyhkVxCRx/OX1VlErsmMqQalpUW9rWGnZtMcJl1WJHJklug5BAUoxybnmMTf+AuJCM+iBOuRlCOK3GEOYyHLqqmavcSMustaFARlVlPK/ECsKQvqH4Iao1m0fe2RUpfICAQV7h9r5b4jnLSz79CXrzB7isq3nPvehPSmoyKYwN7/5yIbeEZeTUUTGgOf1rZEmH+QXabH37ZaC5GHDs7rDH16UGLLT+y4TPMtMzVplSxloYBA/1iTh1xcaiZXGWH+Z534j+6dtlWwyO/Z8XjkicLAoAX00U4lkf2zrKvU/9FI5ILXCNAEn1OoAqm8lrbGJqpNamsi/w+oNOIay4EcJEtjfYUvooQHc/p92LFxz43BjwT5ncMb6WwRJipOiCYQIiDd9eJcVuRWJPGWYCkfBIdvCiQmAtgC/c8yRl+GFz/YFafvFoiU7E6prkK3xQhwEgCUHmZzFqD2vF9obRteoR6BKaygQUw23SZyyFq8eiTdMsqNoWEMhpPkbdJWh/YbG0c+v5Ty9wa/DlBZ1aU36y0choYyajp4PtGQqSGSgnjrws2k4iPoPaYcFsmsbRHhA9iQoCPi1lrY9Rnq6x+cZVDJQgzDq1oogEuhLGqM4ldNXR1yMk3OWy/1jhNKKsmeX0hDB1yjap6dKvJcsiVriCzxBGhJi93h5YORTHLZZMvtpnbJiTZ52CvRkdMTqDIJ9J/3qojuG8rz5m1T8Tj6zbGlYltkCwPy5TufmXeQyAxzOjRXzvmG9cg+/NRDIQDhQorBdkmDBzbgSRWKekvzO4nE4toVWlzeVyYrmdQPGD3ItHArvjHfMzbcNj3HiQ6qfEyjC6Ws9ul0V+1wctvjkPiOoBId2OGFIeRgnx/u8WpP5Q/mvrHHub1GOsoWElF8ntII7zPOVMMhXVMH6y4T4cNKEU1JkHzwW0n6Du4GoRHTCzDBNseHdwvysV2CNMJTRgjhBwu6gYtfKz1N+0LhoM3naOJxCppoQmf+Evj4l4ff3shHiriq3sDzHpoqmv3d5Cm0C0NdMAgOm/8LvggHXAr9nnnYus5T51zxYOrKarUz35y6fkPMM//H70+onnc7RSetlZApuDgLcmN9aGQ/E8Y4wAHVucHzd08IkdoqaPtAyWENRKo9iXfznrrHzSn7fD8tbNpM8aUJWm61PwOUSRDqZn2CC7DjioItbgJ3mJ3juvcx4k/4bnVVo93Q0DswT8SowZKZsGS6UPtKTtX+0CT33b83hbf6nvxvMtsFGCQd7/aSyzVZwAAq2Z5W2+6SnkNrnBWJAzskV9ezbY89XUONfMfNNGouaMAZ2rdVIoS6G1pcScYJhagswvu4kystyGrQsWiQSBhqz+MWT0YtBJnApEmkmYRuvkfgS5hiW6D0A7qmPOYRHJu8qVRZ2l3JPBXBoESltinLtVqReYaji3XM9gEM2BPVGIBpK6PUIltaEBwpxu2tQXmzXc6Nt8uERU+IoO8q1hOwAuIzTesmsNlFI1+P/lhuYD7KA+FhAVS21osG82WElLk3jmScqt9JtIePgwjUzVBKgYJcrGtzog+HHwb8sA/qMhPAbYCv8MSXZOO8C4EURQTNu8YN0DVvvJbkp9o4Ql7GFv+Bp8CeSyyYx5h0dO3rgSo/rwPG+B5drAb7T5obOzSOa4XssmyJ7l1ZQysQ4vjqO4i',PLAIN=/*PLAIN*/null;let mission=null,cur=0;
+async function unlock(){if(mission)return;if(PLAIN)return mission=PLAIN;try{const e=new TextEncoder(),d=Uint8Array.from(atob(ENC),c=>c.charCodeAt(0)),c=crypto.subtle;
+ const k=await c.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:d.slice(0,16),iterations:200000},await c.importKey('raw',e.encode(key),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
+ mission=JSON.parse(new TextDecoder().decode(await c.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.slice(28))))}catch{}}
 // 저장소: 시험판은 이 기기, 실제 앱은 공용 시트
 function trial(b){let d=JSON.parse(ls.get('data')||'null')||structuredClone(SEED);const i=d.findIndex(x=>x.id===b.id);
  if(b.act==='add')d.push({id:b.id,name:b.name,role:b.role,items:b.items,ver:1});
@@ -137,33 +153,65 @@ function editor(p){const mk=(id,l,v,ta)=>{const i=el(ta?'textarea':'input',{id,v
   el('div',{className:'row'},el('button',{className:'main',textContent:'저장하기'}),el('button',{type:'button',textContent:'취소',onclick(){edit=null;keep();draw()}})));
  f.onsubmit=async e=>{e.preventDefault();const had=(list.find(x=>x.id===edit.id)||{items:[]}).items,items=lines(edit.text).map(t=>had.find(h=>txt(h)===t)||t),name=edit.name.trim();if(!name||!items.length)return say('이름과 기도제목을 적어 주세요.');
   const id=edit.id;if(await send({act:'edit',id,ver:edit.ver,name,role:edit.role.trim(),items})){edit=null;keep();draw();show(id);say('저장했습니다.')}};return f}
-function card(p){const n=list.indexOf(p),[tint,art]=frame(n),box=el('article',{className:'card'+(n%2?' flip':''),id:'c-'+p.id}),c=el('div',{className:'in'});box.style.setProperty('--f',tint);box.append(art,c);
+// 긴급 기도 제목: 한 줄이 한 기록(id가 u로 시작)이라 여러 사람이 동시에 올려도 번호가 이어짐
+const people=()=>list.filter(p=>p.id[0]!=='u'),urgent=()=>list.filter(p=>p.id[0]==='u');
+let uo=JSON.parse(ls.get('uo')||'null');const keepU=()=>ls.set('uo',uo&&JSON.stringify(uo)),newId=c=>c+Date.now().toString(36)+Math.random().toString(36).slice(2,6).padEnd(4,'0');
+function ubox(ok,save){const i=el('textarea',{id:'utext',value:uo.text,ariaLabel:'긴급 기도 제목'});i.style.minHeight='110px';i.oninput=()=>{uo.text=i.value;keepU()};
+ const f=el('form',{},i,el('div',{className:'row'},el('button',{className:'main',textContent:ok}),el('button',{type:'button',textContent:'취소',onclick(){uo=null;keepU();draw()}})));
+ f.onsubmit=e=>{e.preventDefault();if(!lines(uo.text).length)return say('기도제목을 적어 주세요.');save()};return f}
+const openU=o=>{if(uo&&uo.text.trim()&&uo.id!==o.id)return say('먼저 적던 글을 저장하거나 취소해 주세요.');uo=o;keepU();draw();$('utext').focus()};
+function uslide(){const L=urgent();return el('div',{className:'s u'},el('h2',{},'긴급 기도 제목'),el('ol',{},...L.map(p=>uo&&uo.id===p.id?el('li',{},ubox('저장하기',async()=>{
+   if(await send({act:'edit',id:p.id,ver:uo.ver,name:p.name,role:'',items:[lines(uo.text).join(' ')]})){uo=null;keepU();draw();say('저장했습니다.')}else if(uo){const n=list.find(x=>x.id===p.id);if(n)uo.ver=n.ver}})):
+  el('li',{},p.items.map(txt).join(' '),...nw(p),el('div',{className:'row'},el('button',{type:'button',textContent:'수정',onclick(){openU({id:p.id,ver:p.ver,text:p.items.map(txt).join(' ')})}}),
+   el('button',{type:'button',className:'del',textContent:'삭제',onclick(){const r=this.parentNode;r.replaceChildren(el('span',{textContent:'정말 삭제할까요?',style:'align-self:center;font-size:.7em'}),el('button',{type:'button',className:'del',textContent:'네, 삭제',async onclick(){
+    if(await send({act:'del',id:p.id,ver:p.ver})){draw();say('삭제했습니다.',async()=>{if(await send({act:'undo',id:p.id})){draw();say('되돌렸습니다.')}})}else draw()}}),el('button',{type:'button',textContent:'아니요',onclick:draw}));fit()}}))))),
+  uo&&uo.id==='new'?ubox('추가하기',async()=>{const L=lines(uo.text);while(L.length){if(!await send({act:'add',id:uo.nid??=newId('u'),name:'긴급 기도 제목',role:'',items:[L[0]]}))return;L.shift();uo.nid=undefined;uo.text=L.join('\n');keepU()}
+   uo=null;keepU();draw();say('추가했습니다.')}):el('div',{className:'row'},el('button',{type:'button',className:'plus',textContent:'+ 추가',onclick(){openU({id:'new',text:''})}})))}
+// 슬라이드 높이: 1~7은 가장 긴 장에 맞추고, 긴급은 글이 늘어나는 만큼 길어짐
+function fit(){const c=[...$('pages').children];if(!c.length)return;c.forEach(x=>x.style.minHeight='');const m=Math.max(...c.slice(0,-1).map(x=>x.offsetHeight));c.forEach(x=>x.style.minHeight=m+'px');$('pages').style.height=(cur===c.length-1?c[cur].offsetHeight:m)+'px'}
+function mark(){[...$('tabs').children].forEach((b,i)=>b.ariaCurrent=String(i===cur));$('prev').disabled=!cur;$('next').disabled=cur===$('pages').children.length-1}
+const go=(i,b='smooth')=>$('pages').scrollTo({left:i*($('pages').clientWidth+12),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':b});
+function deck(){if(!mission)return $('deck').hidden=true;const s=$('pages');$('deck').hidden=false;
+ if(!s.children.length){s.append(...mission.map((m,i)=>el('div',{className:'s'},el('b',{textContent:i+1}),el('p',{},...m.map(([x,c])=>el('span',{textContent:x,className:c}))))),uslide());
+  $('tabs').append(...[...s.children].map((_,i)=>el('button',{type:'button',onclick:()=>go(i)})));
+  s.onscroll=()=>{const i=Math.max(0,Math.min(s.children.length-1,Math.round(s.scrollLeft/(s.clientWidth+12))));if(i!==cur){cur=i;mark();fit()}};
+  s.onkeydown=e=>{if(e.target===s&&/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();go(cur+(e.key==='ArrowRight'?1:-1))}};
+  $('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);let w=0;const ro=new ResizeObserver(()=>{if(s.clientWidth!==w){w=s.clientWidth;go(cur,'instant')}fit()});ro.observe(s);document.fonts?.ready.then(fit)}
+ else s.lastElementChild.replaceWith(uslide());
+ [...$('tabs').children].forEach((b,i,a)=>b.replaceChildren(...(i===a.length-1?['긴급',...(urgent().some(isNew)?[tag()]:[])]:[String(i+1)])));mark();fit()}
+function card(p){const n=people().indexOf(p),[tint,art]=frame(n),box=el('article',{className:'card'+(n%2?' flip':''),id:'c-'+p.id}),c=el('div',{className:'in'});box.style.setProperty('--f',tint);box.append(art,c);
  if(edit&&edit.id===p.id){c.append(editor(p));return box}
  c.append(el('h2',{},p.name+' ',el('small',{textContent:p.role}),...nw(p)),el('ol',{},...p.items.map(t=>el('li',{},txt(t),...(!isNew(p)&&t.includes('\t')&&fresh(t.split('\t')[1])?[tag()]:[])))),
   more&&more.id===p.id?adder(p):el('div',{className:'row'},el('button',{type:'button',className:'plus',textContent:'+ 추가',ariaLabel:p.name+' 추가',onclick(){if(more?.text.trim())return say('먼저 적던 글을 추가하거나 취소해 주세요.'),show(more.id);more={id:p.id,text:''};keepMore();draw();$('mtext').focus()}}),el('button',{type:'button',textContent:'수정',ariaLabel:p.name+' 수정',onclick(){if(edit&&edit.id!==p.id)return say('먼저 고치던 글을 저장하거나 취소해 주세요.'),show(edit.id);edit={id:p.id,ver:p.ver,name:p.name,role:p.role,text:p.items.map(txt).join('\n')};keep();draw();$('etext').focus()}}),
    el('button',{type:'button',className:'del',textContent:'삭제',ariaLabel:p.name+' 삭제',onclick(){const r=this.parentNode;r.replaceChildren(el('span',{textContent:'정말 삭제할까요?',style:'align-self:center'}),el('button',{type:'button',className:'del',textContent:'네, 삭제',async onclick(){if(await send({act:'del',id:p.id,ver:p.ver})){draw();say(p.name+' 기도제목을 삭제했습니다.',async()=>{if(await send({act:'undo',id:p.id})){draw();show(p.id);say('되돌렸습니다.')}})}else draw()}}),el('button',{type:'button',textContent:'아니요',onclick:draw}))}})));return box}
 // 추가한 지 3일 동안 new 표시 (추가한 시각은 id에 들어 있음)
 const fresh=s=>Date.now()-parseInt(s,36)<3*864e5,txt=i=>i.split('\t')[0],tag=()=>el('span',{className:'nw',textContent:'new'});
-const isNew=p=>p.id[0]==='n'&&Date.now()-parseInt(p.id.slice(1,9),36)<3*864e5,nw=p=>isNew(p)||p.items.some(t=>t.includes('\t')&&fresh(t.split('\t')[1]))?[el('span',{className:'nw',textContent:'new'})]:[];
+const isNew=p=>'nu'.includes(p.id[0])&&Date.now()-parseInt(p.id.slice(1,9),36)<3*864e5,nw=p=>isNew(p)||p.items.some(t=>t.includes('\t')&&fresh(t.split('\t')[1]))?[el('span',{className:'nw',textContent:'new'})]:[];
 const show=id=>{const c=$('c-'+id);if(c){c.scrollIntoView({block:'start'});c.classList.add('new')}};
-function draw(){const q=$('q').value.trim().replace(/\s/g,''),hit=list.filter(p=>!q||(edit&&edit.id===p.id)||(more&&more.id===p.id)||(p.name+p.role+p.items.join('')).replace(/\s/g,'').includes(q));
- $('names').replaceChildren(...list.map(p=>el('button',{type:'button',onclick(){$('q').value='';draw();show(p.id)}},p.name,...nw(p))));
- $('list').replaceChildren(...hit.map(card));$('msg').textContent=hit.length?'':q?'찾는 내용이 없습니다.':'아직 기도제목이 없습니다. 아래에서 첫 기도제목을 추가해 주세요.'}
-function gate(bad){$('gate').hidden=false;$('body').hidden=$('add').hidden=$('fab').hidden=true;$('msg').textContent=bad&&key?'암호가 맞지 않습니다. 다시 넣어 주세요.':''}
-async function load(first){if(API&&!key)return gate();try{const r=await call({act:'list'});if(r.error==='key')return gate(true);if(!r.ok)throw 0;
-  if(!first&&JSON.stringify(r.list)===JSON.stringify(list))return;list=r.list;if(edit&&!list.some(p=>p.id===edit.id))edit=null;if(more&&!list.some(p=>p.id===more.id))more=null;$('gate').hidden=true;$('body').hidden=$('add').hidden=$('fab').hidden=false;draw()}
+function draw(){const q=$('q').value.trim().replace(/\s/g,''),L=people(),hit=L.filter(p=>!q||(edit&&edit.id===p.id)||(more&&more.id===p.id)||(p.name+p.role+p.items.join('')).replace(/\s/g,'').includes(q));
+ $('names').replaceChildren(...L.map(p=>el('button',{type:'button',onclick(){$('q').value='';draw();show(p.id)}},p.name,...nw(p))));
+ deck();$('list').replaceChildren(...hit.map(card));$('msg').textContent=hit.length?'':q?'찾는 내용이 없습니다.':'아직 기도제목이 없습니다. 아래에서 첫 기도제목을 추가해 주세요.'}
+function gate(bad){$('gate').hidden=false;$('deck').hidden=true;$('body').hidden=$('add').hidden=$('fab').hidden=true;$('msg').textContent=bad&&key?'암호가 맞지 않습니다. 다시 넣어 주세요.':''}
+async function load(first){if(API&&!key)return gate();try{const r=await call({act:'list'});if(r.error==='key')return gate(true);if(!r.ok)throw 0;await unlock();
+  if(!first&&JSON.stringify(r.list)===JSON.stringify(list))return;list=r.list;if(edit&&!list.some(p=>p.id===edit.id))edit=null;if(more&&!list.some(p=>p.id===more.id))more=null;if(uo&&uo.id!=='new'&&!list.some(p=>p.id===uo.id))uo=null;$('gate').hidden=true;$('body').hidden=$('add').hidden=$('fab').hidden=false;draw()}
  catch{if(first){$('msg').replaceChildren('기도제목을 불러오지 못했습니다. ',el('button',{textContent:'다시 불러오기',onclick(){load(true)}}))}}}
 $('gate').onsubmit=e=>{e.preventDefault();key=$('code').value.trim();ls.set('key',key);$('msg').textContent='확인하는 중입니다…';load(true)};
 $('q').oninput=draw;
 for(const i of['aname','atext']){$(i).value=ls.get(i)||'';$(i).oninput=()=>ls.set(i,$(i).value||null)}
+const toks=s=>s.replace(/(선교사|권사|사모|목사|집사|장로|전도사|성도)(님)?(?=$|[^가-힣])/g,' ').split(/[^가-힣A-Za-z]+/).filter(x=>x.length>1);
+function find(name){const a=toks(name),one=name.replace(/[^가-힣A-Za-z]/g,'');const h=people().filter(p=>{const b=toks(p.name);return b.length&&((a.length&&a.every(x=>b.includes(x)))||b.includes(one))});return h.length===1?h[0]:null}
 let nid=null;$('form').onsubmit=async e=>{e.preventDefault();const name=$('aname').value.trim(),items=lines($('atext').value);if(!name||!items.length)return say('이름과 기도제목을 적어 주세요.');
+ const same=find(name);if(same){const at=Date.now().toString(36),add=items.map(t=>t+'\t'+at);
+  for(let n=0;n<3;n++){const c=list.find(x=>x.id===same.id);if(!c)return say('이 글은 다른 분이 삭제했습니다. 다시 추가해 주세요.');
+   if(await send({act:'edit',id:c.id,ver:c.ver,name:c.name,role:c.role,items:[...c.items,...add]})){for(const i of['aname','atext']){$(i).value='';ls.set(i,null)}$('q').value='';draw();show(c.id);return say(`이미 있는 ${c.name} 기도제목에 ${c.items.length+1}번부터 이어서 추가했습니다.`)}
+   if(list.find(x=>x.id===c.id)?.ver===c.ver)return}return}
  nid??='n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const id=nid;
  if(await send({act:'add',id,name,role:'',items})){nid=null;for(const i of['aname','atext']){$(i).value='';ls.set(i,null)}$('q').value='';draw();show(id);say('추가했습니다.')}};
 $('fab').onclick=()=>{$('add').scrollIntoView();$('aname').focus({preventScroll:true})};
-new IntersectionObserver(e=>$('fab').style.visibility=e[0].isIntersecting?'hidden':'').observe($('add'));
+const seen=new Set,io=new IntersectionObserver(e=>{e.forEach(x=>seen[x.isIntersecting?'add':'delete'](x.target));$('fab').style.visibility=seen.size?'hidden':''});io.observe($('add'));io.observe($('deck'));
 const size=b=>{document.documentElement.style.setProperty('--fs',b?'23px':'18px');$('big').textContent=b?'보통 글씨':'큰 글씨';ls.set('big',b?'1':null)};size(!!ls.get('big'));$('big').onclick=()=>size(!ls.get('big'));
 $('try').hidden=!!API;$('foot').textContent='기도제목은 모임 안에서만 나누어 주세요.';
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!edit&&!more&&!busy&&!$('body').hidden)load()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!edit&&!more&&!uo&&!busy&&!$('body').hidden)load()});
 load(true);
 }
 </script></body></html>
